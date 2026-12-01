@@ -12,6 +12,9 @@ import chalk from "chalk";
 import type { IError } from "./utils/error.handle";
 import { userModel } from "./DB/models/user.model";
 
+
+
+
 const app = express();
 app.use(express.json());
 DBConnection();
@@ -33,6 +36,15 @@ app.get("/hooks",async(req ,res)=>{
   res.json(data)
 
 })
+
+// app.patch( "/test", auth, uploadFile({ storageType: StorageTypeEnum.memory }).single("image"), successRes(async (req) => {
+//     if (!req.file) {
+//       throw new badRequestException("file is required");
+//     }
+//     const { data } = await UserServices.updateProfileImageService({user: req.user as HUser, file: req.file});
+//     return { data };
+//   })
+// )
 
 
 

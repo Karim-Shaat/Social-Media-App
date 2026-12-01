@@ -147,6 +147,20 @@ class UserService {
     };
   }
 
+  async updateProfileImagesService(user: HUser, files: Express.Multer.File[]) {
+
+    const paths = await s3Service.uploadFiles({
+      Path: `${user._id}/profile-image`,
+      files,
+    });
+
+    return {
+      data: {
+        paths
+      },
+    };
+  }
+
 
 }
 

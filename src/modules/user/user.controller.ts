@@ -5,6 +5,13 @@ import { auth } from "../../middlewares/auth.middleware";
 import { StorageTypeEnum, uploadFile } from "../../utils/multer/upload.file";
 import { badRequestException } from "../../utils/error.handle";
 import { HUser } from "./user.types";
+import s3Services from "../../utils/aws/s3.services";
+import { promisify } from "node:util";
+import { pipeline } from "node:stream";
+
+
+
+
 
 const router = Router();
 export const routes = {
@@ -12,7 +19,10 @@ export const routes = {
   signUp: "/signup", //post
   logIn: "/login", //POSt
   profile: "/me", //GET
-  profileImage: "/profile-image" //PATCH
+  profileImage: "/profile-image", //PATCH
+  profileImages: "/profile-images", //PATCH
+  getImage: "/get-image/*x", //GET
+  uploadLargeFile: "/upload-large-file" ,//PATCH
 };
 
 router.post(routes.signUp, successRes( async (req, res) => {
@@ -39,18 +49,57 @@ router.get(routes.profile, auth, successRes( async (req, res)=>{
   }
 }))
 
-router.patch(
-  routes.profileImage,
-  auth,
-  uploadFile({ storageType: StorageTypeEnum.memory }).single("image"),
-  successRes(async (req) => {
+router.patch( routes.profileImage, auth, uploadFile({ storageType: StorageTypeEnum.memory }).single("image"), successRes(async (req) => {
     if (!req.file) {
       throw new badRequestException("file is required");
     }
     const { data } = await UserServices.updateProfileImageService({user: req.user as HUser, file: req.file});
     return { data };
+  })
+)
+
+router.patch( routes.profileImages, auth, uploadFile({ storageType: StorageTypeEnum.memory }).array("image"), successRes(async (req) => {
+    if (!req.files?.length) {
+      throw new badRequestException("file is required");
+    }
+    const { data } = await UserServices.updateProfileImagesService( req.user as HUser, req.files as Express.Multer.File[]);
+    return { data };
   }),
-);
+)
+
+const createWritePipe = promisify(pipeline);
+
+router.get(routes.getImage,async(req ,res)=>{
+  const filePath = req.params.x;
+  if (!Array.isArray(filePath) || !filePath.length){
+    throw new badRequestException("Invalid file path");
+  }
+  const path = filePath.join("/")
+  const { Body } = await s3Services.getFile({Key: path})
+  
+  return createWritePipe(Body as NodeJS.ReadableStream, res)
+  
+})
+
+router.patch( routes.uploadLargeFile, uploadFile({ storageType: StorageTypeEnum.hard, dest: "large-files" }).single("large-file"), 
+// successRes(async (req) => {
+//    const file = req.file as Express.Multer.File
+//    const  data  = await s3Services.uploadLargeFile({
+//      file
+//    })
+//    return { data };
+// })
+  async(req, res) => {
+    const file = req.file as Express.Multer.File
+    const  data  = await s3Services.uploadLargeFile({
+      file
+    })
+    return res.json({
+      data
+    }) 
+   }
+)
+
 
 
 export default router;
