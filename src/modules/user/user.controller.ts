@@ -8,6 +8,7 @@ import { HUser } from "./user.types";
 import s3Services from "../../utils/aws/s3.services";
 import { promisify } from "node:util";
 import { pipeline } from "node:stream";
+import { Types } from "mongoose";
 
 
 
@@ -23,6 +24,7 @@ export const routes = {
   profileImages: "/profile-images", //PATCH
   getImage: "/get-image/*x", //GET
   uploadLargeFile: "/upload-large-file" ,//PATCH
+  presigned: "/presigned", //POST
 };
 
 router.post(routes.signUp, successRes( async (req, res) => {
@@ -100,6 +102,11 @@ router.patch( routes.uploadLargeFile, uploadFile({ storageType: StorageTypeEnum.
    }
 )
 
+router.post(routes.presigned, auth, successRes(async (req, res)=>{
+  const { data } =await UserServices.presignerCreateService(req.body.fileName, req.body.contentType, req.user?._id as Types.ObjectId)
+
+  return{ data }
+}))
 
 
 export default router;

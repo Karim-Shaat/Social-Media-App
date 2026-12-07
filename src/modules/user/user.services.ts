@@ -22,6 +22,7 @@ import { ProviderEnum, type HUser } from "./user.types";
 import { nanoid } from "nanoid";
 import { AccessToken, RefreshToken } from "../../config/config";
 import s3Service from "../../utils/aws/s3.services";
+import { Types } from "mongoose";
 
 
 
@@ -161,6 +162,20 @@ class UserService {
     };
   }
 
+  async presignerCreateService(fileName: string, ContentType: string, userId: string | Types.ObjectId){
+    const { url, key } = await s3Service.createPresignedUrl({
+      fileName: fileName,
+      ContentType: ContentType,
+      Path: `presigned/${userId}/profileImage`
+    })
+    return { 
+      data: {
+        url, 
+        key
+      } 
+    };
+  }
+ 
 
 }
 

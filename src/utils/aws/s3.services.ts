@@ -3,7 +3,9 @@ import { ACCESS_KEY_ID, APPLICATION_NAME, BUCKET_NAME, REGION, SECRET_ACCESS_KEY
 import { nanoid } from "nanoid";
 import { badRequestException } from "../error.handle";
 import { Upload } from "@aws-sdk/lib-storage";
-import { createReadStream } from "fs";
+import { createReadStream, rm } from "fs";
+import { resolve } from "path";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 class S3Service {
   private S3Client: S3Client;
@@ -114,7 +116,45 @@ class S3Service {
     upload.on("httpUploadProgress", (progress) => {
       console.log("large file upload progress => ",progress);
     })
-    await upload.done();
+    const result = await upload.done();
+    if (!result.Key) {
+      throw new badRequestException("file interrupted");
+    }
+    const filePath = resolve(file.path)
+    rm(filePath, ()=>{
+      console.log("file removed");
+      
+    })
+    return result.Key;
+  }
+
+  async createPresignedUrl({
+    Bucket = BUCKET_NAME,
+    Path = "public",
+    fileName,
+    ContentType,
+    expiresIn = 90
+  }:{
+    Bucket ?: string,
+    Path ?: string,
+    fileName : string,
+    ContentType : string,
+    expiresIn ?: number
+  }) {
+    const Key = this.kay(Path , fileName)
+    const command = new PutObjectCommand({
+      Bucket,
+      Key,
+      ContentType,
+    })
+    const url = await getSignedUrl(this.S3Client, command, {
+      expiresIn
+    })
+
+    return {
+      url,
+      key: command.input.Key
+    }
   }
 }
 
